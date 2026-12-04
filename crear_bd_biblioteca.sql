@@ -1,3 +1,4 @@
+CREATE DATABASE biblioteca;
 
 -- 1. TAULA AUTORS
 
@@ -63,14 +64,14 @@ CREATE TABLE detalls_prestec (
 );
 
 
--- 6. TAULA HISTORIC_MOVIMENTS
+-- 6. Tabla movimientos_historicos.
 
-CREATE TABLE historic_moviments (
+CREATE TABLE movimientos_historicos (
 
-    id_moviment INT AUTO_INCREMENT PRIMARY KEY,
-    id_llibre INT NOT NULL,
-    tipus_moviment ENUM('PRESTEC', 'DEVOLUCIO') NOT NULL,
-    data_hora TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    id_movimiento INT AUTO_INCREMENT PRIMARY KEY,
+    id_libro INT NOT NULL,
+    tipo_movimiento ENUM('PRESTAMO', 'DEVOLUCION') NOT NULL,
+    fecha_hora TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-    FOREIGN KEY (id_llibre) REFERENCES llibres(id_llibre)
+    FOREIGN KEY (id_libro) REFERENCES llibres(id_llibre)
 );
