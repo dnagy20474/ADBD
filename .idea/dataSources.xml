@@ -13,7 +13,7 @@
       </jdbc-additional-properties>
       <working-dir>$ProjectFileDir$</working-dir>
     </data-source>
-    <data-source source="LOCAL" name="@localhost" uuid="8a247241-61e7-4e2b-9494-ab4708b2b57c">
+    <data-source source="LOCAL" name="biblioteca@localhost" uuid="8a247241-61e7-4e2b-9494-ab4708b2b57c">
       <driver-ref>mysql.8</driver-ref>
       <synchronize>true</synchronize>
       <jdbc-driver>com.mysql.cj.jdbc.Driver</jdbc-driver>
