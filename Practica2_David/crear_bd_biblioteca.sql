@@ -1,313 +1,235 @@
-
 -- ==========================================================
--- CREACIÓN DE LA BASE DE DATOS
+-- PROYECTO: BASE DE DATOS DE UNA BIBLIOTECA
+-- ARCHIVO: crear_base_datos_biblioteca.sql
+-- DESCRIPCIÓN:
+-- Este archivo crea desde cero la base de datos de la biblioteca
+-- y todas las tablas necesarias para gestionar autores, libros,
+-- usuarios, préstamos, detalles de préstamos y movimientos
+-- históricos.
+--
+-- IMPORTANTE:
+-- La instrucción DROP DATABASE elimina la base de datos biblioteca
+-- si ya existe, junto con todas sus tablas y sus datos.
+-- Ejecuta este archivo solamente si quieres crear la base de datos
+-- desde cero.
+--
+-- Requisitos recomendados: MySQL 8.0.16 o superior.
 -- ==========================================================
 
--- CREATE DATABASE sirve para crear una base de datos nueva.
--- En este caso, la base de datos se llamará "biblioteca".
--- Dentro de ella guardaremos todas las tablas del proyecto.
+-- Si existe una base de datos anterior con este nombre, se elimina.
+DROP DATABASE IF EXISTS biblioteca;
 
-CREATE DATABASE biblioteca;
+-- Creamos la base de datos.
+CREATE DATABASE biblioteca
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_spanish_ci;
 
--- Con USE indicamos a MySQL que queremos trabajar
--- dentro de la base de datos "biblioteca".
--- De esta manera, las tablas que creemos a continuación
--- se guardaran dentro de esta base de datos.
-
+-- Indicamos que trabajaremos dentro de la base de datos biblioteca.
 USE biblioteca;
 
+
 -- ==========================================================
--- 1. TABLA AUTORS
+-- 1. TABLA AUTORES
 -- ==========================================================
+-- Esta tabla almacena los datos de los autores de los libros.
+-- Cada autor tiene un identificador único.
+-- El nombre es obligatorio y, si no se indica la nacionalidad,
+-- se guardará el valor "Desconocida".
 
--- Esta tabla guarda la información de los autores
--- de los libros que tiene la biblioteca.
-
-CREATE TABLE autors (
-
-    -- INT indica que el campo almacena números enteros.
-    -- AUTO_INCREMENT hace que el identificador aumente
-    -- automáticamente cada vez que introducimos un autor.
-    -- PRIMARY KEY indica que es la clave primaria de la tabla.
-    -- Esto significa que cada autor tendra un ID diferente
-    -- y que no puede haber valores repetidos ni nulos.
-
+CREATE TABLE autores (
+    -- Identificador único del autor.
+    -- AUTO_INCREMENT genera el identificador automáticamente.
+    -- PRIMARY KEY establece la clave primaria de la tabla.
             id_autor INT AUTO_INCREMENT PRIMARY KEY,
 
-    -- VARCHAR(100) permite guardar texto de hasta 100 caracteres.
-    -- NOT NULL indica que este campo es obligatorio.
-    -- Por tanto, no podemos introducir un autor sin nombre.
+    -- Nombre del autor. No puede dejarse vacio ni ser NULL.
+            nombre VARCHAR(100) NOT NULL,
 
-            nom VARCHAR(100) NOT NULL,
+    -- Nacionalidad del autor.
+    -- Si no se indica, se asigna "Desconocida" por defecto.
+            nacionalidad VARCHAR(50) NOT NULL DEFAULT 'Desconocida'
 
-    -- VARCHAR(50) permite guardar la nacionalidad del autor
-    -- con un máximo de 50 caracteres.
-    -- DEFAULT 'Desconeguda' establece un valor por defecto.
-    -- Si no indicamos la nacionalidad al insertar un autor,
-    -- MySQL guardará automáticamente 'Desconeguda'.
-
-            nacionalitat VARCHAR(50) DEFAULT 'Desconeguda'
-
-);
-
--- ==========================================================
--- 2. TABLA LLIBRES
--- ==========================================================
-
--- Esta tabla almacena los libros que forman parte
--- del catálogo de la biblioteca.
-
-CREATE TABLE llibres (
-
-    -- Identificador único de cada libro.
-    -- AUTO_INCREMENT genera el ID automáticamente.
-    -- PRIMARY KEY establece la clave primaria.
-
-             id_llibre INT AUTO_INCREMENT PRIMARY KEY,
-
-    -- Guarda el título del libro.
-    -- VARCHAR(150) permite almacenar hasta 150 caracteres.
-    -- NOT NULL obliga a introducir un título.
-
-             titol VARCHAR(150) NOT NULL,
-
-    -- Guarda el ISBN del libro.
-    -- VARCHAR(20) permite almacenar hasta 20 caracteres.
-    -- NOT NULL obliga a introducir un ISBN.
-    -- UNIQUE impide que dos libros tengan el mismo ISBN.
-    -- De esta manera, cada libro tiene un ISBN diferente.
-
-                         isbn VARCHAR(20) NOT NULL UNIQUE,
-
-    -- Guarda el año de publicación del libro.
-    -- INT permite almacenar un número entero.
-    -- NOT NULL obliga a introducir el año de publicación.
-    -- Más adelante se puede añadir una restricción
-    -- para impedir que se introduzcan años futuros.
-
-                         any_publicacio INT NOT NULL,
-
-    -- Este campo guarda el ID del autor del libro.
-    -- NOT NULL indica que todos los libros deben tener autor.
-    -- Este campo funciona como clave foránea (FOREIGN KEY).
-
-                         id_autor INT NOT NULL,
-
-    -- FOREIGN KEY establece una relacion entre dos tablas.
-    -- En este caso, id_autor de la tabla llibres se relaciona
-    -- con id_autor de la tabla autors.
-    -- REFERENCES indica la tabla y el campo al que apunta.
-    -- Asi evitamos asignar un libro a un autor que no existe.
-
-                         FOREIGN KEY (id_autor) REFERENCES autors(id_autor)
-
-);
+) ENGINE = InnoDB;
 
 
 -- ==========================================================
--- 3. TABLA USUARIS
+-- 2. TABLA LIBROS
 -- ==========================================================
+-- Esta tabla contiene los libros disponibles en la biblioteca.
+-- Cada libro esta relacionado con un autor mediante id_autor.
+-- El ISBN es obligatorio y no puede repetirse.
 
--- Esta tabla almacena los datos de las personas
--- que utilizan la biblioteca y pueden pedir libros prestados.
+CREATE TABLE libros (
+    -- Identificador único del libro.
+            id_libro INT AUTO_INCREMENT PRIMARY KEY,
 
-CREATE TABLE usuaris (
+    -- Título del libro. Es un dato obligatorio.
+            titulo VARCHAR(150) NOT NULL,
 
-    -- Identificador único de cada usuario.
-    -- AUTO_INCREMENT genera automáticamente un ID nuevo.
-    -- PRIMARY KEY establece la clave primaria.
+    -- Código ISBN del libro.
+    -- NOT NULL obliga a introducirlo y UNIQUE evita duplicados.
+            isbn VARCHAR(20) NOT NULL UNIQUE,
 
-                         id_usuari INT AUTO_INCREMENT PRIMARY KEY,
+    -- Año en el que se publicó el libro.
+    -- El CHECK impide introducir años iguales o inferiores a cero.
+    -- El control del año futuro se realiza mediante triggers,
+    -- porque MySQL no permite usar CURRENT_DATE en una restricción CHECK.
+            anio_publicacion INT NOT NULL,
+            CONSTRAINT chk_anio_publicacion_positivo
+                CHECK (anio_publicacion > 0),
 
-    -- Guarda el nombre del usuario.
-    -- VARCHAR(100) permite un máximo de 100 caracteres.
-    -- NOT NULL obliga a introducir el nombre.
+    -- Identificador del autor al que pertenece el libro.
+    -- Es obligatorio y funciona como clave foranea.
+            id_autor INT NOT NULL,
 
-                         nom VARCHAR(100) NOT NULL,
-
-    -- Guarda el correo electrónico del usuario.
-    -- VARCHAR(100) permite hasta 100 caracteres.
-    -- NOT NULL hace que sea obligatorio.
-    -- UNIQUE impide que dos usuarios tengan el mismo correo.
-
-                         correu VARCHAR(100) NOT NULL UNIQUE,
-
-    -- Guarda la fecha en la que se registra el usuario.
-    -- DATE almacena una fecha sin hora.
-    -- DEFAULT (CURRENT_DATE) establece automáticamente
-    -- la fecha actual del sistema si no se indica otra.
-    -- CURRENT_DATE devuelve la fecha del día actual.
-
-                         data_registre DATE DEFAULT (CURRENT_DATE),
-
-    -- Guarda la fecha de nacimiento del usuario.
-    -- DATE permite almacenar día, mes y año.
-    -- NOT NULL obliga a introducir esta información.
-    -- Se podrá utilizar posteriormente para comprobar
-    -- que el usuario sea mayor de edad.
-
-                         data_naixement DATE NOT NULL
-
-);
+    -- Relaciona cada libro con un autor existente.
+            CONSTRAINT fk_libros_autores
+                FOREIGN KEY (id_autor)
+                    REFERENCES autores(id_autor)
+                    ON UPDATE CASCADE
+                    ON DELETE RESTRICT
+) ENGINE = InnoDB;
 
 
 -- ==========================================================
--- 4. TABLA PRESTECS
+-- 3. TABLA USUARIOS
 -- ==========================================================
+-- Esta tabla guarda los datos de las personas que utilizan
+-- la biblioteca.
+-- El correo electrónico es único y la fecha de registro se
+-- establece automáticamente si no se indica otra.
 
+CREATE TABLE usuarios (
+    -- Identificador único del usuario.
+           id_usuario INT AUTO_INCREMENT PRIMARY KEY,
+
+    -- Nombre completo del usuario. Es obligatorio.
+           nombre VARCHAR(100) NOT NULL,
+
+    -- Correo electrónico obligatorio y sin duplicados.
+           correo VARCHAR(100) NOT NULL UNIQUE,
+
+    -- Fecha en la que se registra el usuario.
+    -- Si no se indica, se utiliza la fecha actual.
+           fecha_registro DATE NOT NULL DEFAULT (CURRENT_DATE),
+
+    -- Fecha de nacimiento. Es obligatoria.
+    -- La mayoría de edad se comprueba mediante triggers.
+           fecha_nacimiento DATE NOT NULL
+) ENGINE = InnoDB;
+
+
+-- ==========================================================
+-- 4. TABLA PRÉSTAMOS
+-- ==========================================================
 -- Esta tabla almacena la información general de cada préstamo.
--- Cada préstamo pertenece a un usuario y puede contener
--- uno o varios libros mediante la tabla de detalles.
+-- Cada préstamo pertenece obligatoriamente a un usuario.
+-- Un préstamo puede incluir uno o varios libros, que se guardan
+-- en la tabla detalles_prestamo.
 
-CREATE TABLE prestecs (
+CREATE TABLE prestamos (
+    -- Identificador único del prestamo.
+           id_prestamo INT AUTO_INCREMENT PRIMARY KEY,
 
-    -- Identificador único de cada préstamo.
-    -- AUTO_INCREMENT genera el ID automáticamente.
-    -- PRIMARY KEY establece la clave primaria.
+    -- Fecha en la que se realiza el préstamo.
+    -- Si no se indica, se utiliza la fecha actual.
+           fecha_prestamo DATE NOT NULL DEFAULT (CURRENT_DATE),
 
-                          id_prestec INT AUTO_INCREMENT PRIMARY KEY,
+    -- Estado del préstamo.
+    -- Solo se permiten los valores indicados.
+    -- Los préstamos nuevos comienzan como "Activo".
+           estado ENUM('Activo', 'Devuelto', 'Retrasado')
+                   NOT NULL DEFAULT 'Activo',
 
-    -- Guarda la fecha en la que se realiza el préstamo.
-    -- DATE almacena solamente la fecha.
-    -- DEFAULT (CURRENT_DATE) establece automáticamente
-    -- la fecha actual si no indicamos ninguna.
+    -- Usuario que realiza el préstamo.
+    -- Es obligatorio y debe existir en la tabla usuarios.
+           id_usuario INT NOT NULL,
 
-                          data_prestec DATE DEFAULT (CURRENT_DATE),
-
-    -- ENUM permite seleccionar un valor de una lista cerrada.
-    -- En este caso, el préstamo solamente puede tener
-    -- uno de estos tres estados:
-    -- 'Actiu', 'Retornat' o 'Retardat'.
-    -- DEFAULT 'Actiu' hace que todos los préstamos nuevos
-    -- comiencen automáticamente con el estado 'Actiu'.
-
-                          estat ENUM('Actiu', 'Retornat', 'Retardat') DEFAULT 'Actiu',
-
-    -- Guarda el identificador del usuario que realiza
-    -- el préstamo.
-    -- NOT NULL indica que es obligatorio asignar un usuario.
-    -- Este campo será una clave foránea.
-
-                          id_usuari INT NOT NULL,
-
-    -- Esta clave foránea relaciona la tabla préstecs
-    -- con la tabla usuaris.
-    -- Id_usuari debe existir previamente en la tabla usuaris.
-    -- De esta manera, no se pueden crear préstamos
-    -- asociados a usuarios que no existen.
-
-                          FOREIGN KEY (id_usuari) REFERENCES usuaris(id_usuari)
-
-);
+    -- Relacion entre el prestamo y el usuario.
+           CONSTRAINT fk_prestamos_usuarios
+               FOREIGN KEY (id_usuario)
+                   REFERENCES usuarios(id_usuario)
+                   ON UPDATE CASCADE
+                   ON DELETE RESTRICT
+) ENGINE = InnoDB;
 
 
 -- ==========================================================
--- 5. TABLA DETALLS_PRESTEC
+-- 5. TABLA DETALLES_PRESTAMO
 -- ==========================================================
+-- Esta tabla indica que libros forman parte de cada préstamo.
+-- Cada registro relaciona un préstamo con un libro concreto.
+-- También guarda la fecha prevista y la fecha real de devolución.
+-- La fecha real puede ser NULL mientras el libro no se haya devuelto.
 
--- Esta tabla guarda los libros concretos que forman parte
--- de cada préstamo.
--- Sirve para que un mismo préstamo pueda incluir
--- varios libros diferentes.
+CREATE TABLE detalles_prestamo (
+    -- Identificador único del detalle.
+           id_detalle INT AUTO_INCREMENT PRIMARY KEY,
 
-CREATE TABLE detalls_prestec (
+    -- Préstamo al que pertenece este detalle.
+           id_prestamo INT NOT NULL,
 
-    -- Identificador único de cada detalle del préstamo.
-    -- AUTO_INCREMENT genera automáticamente el ID.
-    -- PRIMARY KEY establece la clave primaria.
+    -- Libro incluido en el prestamo.
+           id_libro INT NOT NULL,
 
-                                 id_detall INT AUTO_INCREMENT PRIMARY KEY,
+    -- Fecha límite para devolver el libro.
+           fecha_devolucion_prevista DATE NOT NULL,
 
-    -- Guarda el identificador del préstamo al que pertenece
-    -- este detalle.
-    -- NOT NULL indica que siempre debe existir un préstamo.
-    -- Es una clave foránea que apunta a la tabla préstecs.
+    -- Fecha en la que se devuelve realmente el libro.
+    -- Puede quedar vacía (NULL) hasta que se registre la devolución.
+           fecha_devolucion_real DATE NULL,
 
-                                 id_prestec INT NOT NULL,
+    -- Relacion con la tabla préstamos.
+           CONSTRAINT fk_detalles_prestamos
+               FOREIGN KEY (id_prestamo)
+                   REFERENCES prestamos(id_prestamo)
+                   ON UPDATE CASCADE
+                   ON DELETE RESTRICT,
 
-    -- Guarda el identificador del libro que se incluye
-    -- en este detalle del préstamo.
-    -- NOT NULL indica que siempre debe existir un libro.
-    -- Es una clave foránea que apunta a la tabla llibres.
-
-                                 id_llibre INT NOT NULL,
-
-    -- Guarda la fecha límite en la que se debe devolver
-    -- el libro a la biblioteca.
-    -- DATE almacena una fecha sin hora.
-    -- NOT NULL obliga a establecer una fecha prevista.
-
-                                 data_devolucio_prevista DATE NOT NULL,
-
-    -- Guarda la fecha en la que el libro se devuelve realmente.
-    -- DATE almacena una fecha sin hora.
-    -- No tiene NOT NULL porque inicialmente el libro
-    -- todavía no se ha devuelto.
-    -- Por tanto, puede quedarse vacío (NULL) hasta la devolución.
-
-                                 data_devolucio_real DATE,
-
-    -- Esta clave foránea relaciona los detalles con los préstamos.
-    -- El id_prestec debe existir en la tabla préstecs.
-    -- Asi sabemos a qué préstamo pertenece cada libro.
-
-                                 FOREIGN KEY (id_prestec) REFERENCES prestecs(id_prestec),
-
-    -- Esta clave foránea relaciona los detalles con los libros.
-    -- El id_llibre debe existir en la tabla llibres.
-    -- Asi evitamos incluir en un préstamo un libro inexistente.
-
-                                 FOREIGN KEY (id_llibre) REFERENCES llibres(id_llibre)
-
-);
+    -- Relacion con la tabla libros.
+           CONSTRAINT fk_detalles_libros
+               FOREIGN KEY (id_libro)
+                   REFERENCES libros(id_libro)
+                   ON UPDATE CASCADE
+                   ON DELETE RESTRICT
+) ENGINE = InnoDB;
 
 
 -- ==========================================================
--- 6. TABLA MOVIMENTS_HISTORICS
+-- 6. TABLA MOVIMIENTOS_HISTORICOS
 -- ==========================================================
-
--- Esta tabla funciona como un registro histórico o de auditoria.
--- Su funcion es guardar los movimientos que se realizan
+-- Esta tabla guarda un historial de los movimientos realizados
 -- con los libros, como los prestamos y las devoluciones.
--- De esta manera podemos consultar que ha pasado con cada libro
--- y cuando se ha producido cada movimiento.
+-- La fecha y la hora se rellenan automáticamente.
+-- Los triggers del segundo archivo impediran modificar o borrar
+-- movimientos históricos una vez guardados.
 
-CREATE TABLE moviments_historicos (
+CREATE TABLE movimientos_historicos (
+    -- Identificador único del movimiento historico.
+                                        id_movimiento INT AUTO_INCREMENT PRIMARY KEY,
 
-    -- Identificador único de cada movimiento histórico.
-    -- AUTO_INCREMENT genera un número nuevo automáticamente.
-    -- PRIMARY KEY identifica de forma unica cada registro.
+    -- Libro al que corresponde el movimiento.
+                                        id_libro INT NOT NULL,
 
-                                        id_moviment INT AUTO_INCREMENT PRIMARY KEY,
+    -- Tipo de movimiento permitido.
+                                        tipo_movimiento ENUM('PRESTAMO', 'DEVOLUCION') NOT NULL,
 
-    -- Guarda el identificador del libro sobre el que
-    -- se ha realizado el movimiento.
-    -- INT almacena un número entero.
-    -- NOT NULL obliga a indicar un llibre.
-    -- Este campo funciona como clave foránea.
+    -- Fecha y hora en la que se registra el movimiento.
+    -- CURRENT_TIMESTAMP asigna automáticamente el momento actual.
+                                        fecha_hora TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-                                        id_llibre INT NOT NULL,
+    -- Relacion con el libro correspondiente.
+             CONSTRAINT fk_movimientos_libros
+                FOREIGN KEY (id_libro)
+                    REFERENCES libros(id_libro)
+                    ON UPDATE CASCADE
+                    ON DELETE RESTRICT
+) ENGINE = InnoDB;
 
-    -- ENUM permite seleccionar un tipo de movimiento
-    -- de una lista de valores permitidos.
-    -- En este caso solamente puede ser:
-    -- 'PRESTEC' o 'DEVOLUCIO'.
-    -- NOT NULL obliga a indicar el tipo de movimiento.
 
-                                        tipo_movimiento ENUM('PRESTEC', 'DEVOLUCIO') NOT NULL,
-
-    -- TIMESTAMP almacena la fecha y la hora del movimiento.
-    -- DEFAULT CURRENT_TIMESTAMP establece automáticamente
-    -- el momento actual del sistema cuando se inserta
-    -- un nuevo registro en el histórico.
-
-                                        fecha_hora TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-    -- Esta clave foránea relaciona el histórico
-    -- con la tabla llibres.
-    -- id_llibre hace referencia a id_llibre de la tabla llibres.
-    -- Asi podemos saber a qué libro corresponde cada movimiento.
-
-                                        FOREIGN KEY (id_llibre) REFERENCES llibres(id_llibre)
-
-);
+-- ==========================================================
+-- FIN DEL ARCHIVO DE CREACIÓN DE LA BASE DE DATOS
+-- ==========================================================
+-- Una vez ejecutado este archivo, ejecuta el archivo
+-- crear_triggers_biblioteca.sql para crear las comprobaciones
+-- automáticas y el registro de movimientos históricos.
