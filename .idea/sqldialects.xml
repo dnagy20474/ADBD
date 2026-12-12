@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="SqlDialectMappings">
+    <file url="file://$PROJECT_DIR$/Practica2_David/ajustes_biblioteca.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/Practica2_David/crear_bd_biblioteca.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/Practica2_David/crear_triggers.sql" dialect="MySQL" />
+    <file url="file://$PROJECT_DIR$/Practica2_David/insertar_datos_biblioteca.sql" dialect="MySQL" />
+    <file url="file://$PROJECT_DIR$/Practica2_David/procedimiento_libros_autor.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/crear_tienda.sql" dialect="MySQL" />
   </component>
 </project>

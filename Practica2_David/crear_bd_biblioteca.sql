@@ -226,7 +226,6 @@ CREATE TABLE movimientos_historicos (
                     ON DELETE RESTRICT
 ) ENGINE = InnoDB;
 
-
 -- ==========================================================
 -- FIN DEL ARCHIVO DE CREACIÓN DE LA BASE DE DATOS
 -- ==========================================================
